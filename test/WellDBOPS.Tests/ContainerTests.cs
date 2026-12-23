@@ -1,3 +1,4 @@
+using MySql.Data.MySqlClient;
 using WellDBOPS.Infrastructure.Implementations;
 using Xunit;
 
@@ -12,6 +13,32 @@ public sealed class ContainerTests
     [RequiresConnection("WDO_TEST_MYSQL")]
     [Trait("Category", "Containers")]
     public Task MySqlRoundTrip() => RoundTrip(false);
+
+    [RequiresConnection("WDO_TEST_MYSQL")]
+    [Trait("Category", "Containers")]
+    public async Task MySqlScriptsCanPrepareFromSessionVariablesWithOrWithoutDatabase()
+    {
+        var ops = new MySqlDatabaseOperations();
+        var options = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable("WDO_TEST_MYSQL")!)
+        {
+            Database = "",
+            AllowUserVariables = false
+        };
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, """
+                SET @work_order_checks_ddl = 'SELECT 1';
+                PREPARE stmt FROM @work_order_checks_ddl;
+                EXECUTE stmt;
+                DEALLOCATE PREPARE stmt;
+                """);
+            await ops.ExecuteSqlFileAsync(options.ConnectionString, file);
+            options.Database = "information_schema";
+            await ops.ExecuteSqlFileAsync(options.ConnectionString, file);
+        }
+        finally { File.Delete(file); }
+    }
 
     private sealed class RequiresConnectionAttribute : FactAttribute
     {

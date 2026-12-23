@@ -108,10 +108,12 @@ public abstract class DatabaseOperations : IDatabaseOperations
     {
         var sql = await File.ReadAllTextAsync(sqlFilePath);
         if (string.IsNullOrWhiteSpace(sql)) throw new InvalidDataException("SQL 文件为空。");
-        await using var db = Connect(connectionString);
+        await using var db = ConnectForScript(connectionString);
         await db.OpenAsync();
         await ExecuteScriptAsync(db, sql);
     }
+
+    protected virtual DbConnection ConnectForScript(string connectionString) => Connect(connectionString);
 
     protected virtual Task ExecuteScriptAsync(DbConnection db, string sql) => ExecuteAsync(db, sql);
 

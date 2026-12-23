@@ -13,6 +13,13 @@ public sealed class MySqlDatabaseOperations : DatabaseOperations
         return new MySqlConnection(options.ConnectionString);
     }
 
+    protected override DbConnection ConnectForScript(string connectionString)
+    {
+        // 脚本中的 @变量由 MySQL 会话解析，避免驱动将其视为未绑定的命令参数。
+        var options = new MySqlConnectionStringBuilder(connectionString) { AllowUserVariables = true };
+        return new MySqlConnection(options.ConnectionString);
+    }
+
     protected override string Quote(string name) => "`" + name.Replace("`", "``") + "`";
 
     protected override Task RenameDatabaseAsync(string connectionString, string source, string target) =>
