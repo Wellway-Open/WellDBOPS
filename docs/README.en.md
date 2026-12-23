@@ -2,16 +2,9 @@
 
 [简体中文](README.md) · English · [Back to overview](../README.en.md)
 
-## Project layout
+## Build and run
 
-- [src/WellDBOPS](../src/WellDBOPS/) contains the .NET 10 WPF interface for connections, object browsing, archiving, name restoration and SQL scripts.
-- [src/WellDBOPS.Infrastructure](../src/WellDBOPS.Infrastructure/) contains the operations interface, four providers and query result types.
-- [test/WellDBOPS.Tests](../test/WellDBOPS.Tests/) contains xUnit tests.
-- [docs/assets](assets/) holds documentation images.
-
-## Build
-
-With the .NET 10 SDK or later installed on Windows, run the following command from the repository root.
+Install the .NET 10 SDK on Windows, then run these commands from the repository root.
 
 ```powershell
 dotnet build WellDBOPS.slnx
@@ -19,21 +12,23 @@ dotnet test WellDBOPS.slnx
 dotnet run --project src/WellDBOPS
 ```
 
-## Database operations
+## Project layout
 
-All [four providers](../src/WellDBOPS.Infrastructure/Implementations/) implement [IDatabaseOperations](../src/WellDBOPS.Infrastructure/Interfaces/IDatabaseOperations.cs). [Directory.Packages.props](../Directory.Packages.props) pins the driver versions.
+The [WPF app](../src/WellDBOPS/) uses [IDatabaseOperations](../src/WellDBOPS.Infrastructure/Interfaces/IDatabaseOperations.cs) to work with [four database providers](../src/WellDBOPS.Infrastructure/Implementations/). [Directory.Packages.props](../Directory.Packages.props) manages dependency versions for the [infrastructure project](../src/WellDBOPS.Infrastructure/).
 
-| Database | Database rename and restore |
-| --- | --- |
-| SQLite | Offline Windows files only. The timestamp follows the full filename including its extension. Connect to the archived file to restore it. |
-| SQL Server | Renames user databases through master without disconnecting other sessions. |
-| PostgreSQL | Uses the postgres maintenance database. Close active connections first. Names are limited to 63 UTF-8 bytes. |
-| MySQL | Database renames throw NotSupportedException. Table renames are supported. |
+## File backups
 
-Keep both original and archived names. Restoration validates the original name and 14-digit timestamp and fails if the destination exists. Table archiving rejects ambiguous names across schemas. Renaming creates no independent backup.
+A regular backup keeps the original database or table. **Back up and delete** deletes it after the backup file is saved successfully.
 
-Run trusted SQL only. Scripts can take effect partially. SQL Server accepts GO on its own line. Other providers send SQL directly to the driver without parsing client commands.
+| Database | Format | Requirements |
+| --- | --- | --- |
+| SQLite | `.db` | Uses the bundled driver |
+| SQL Server | `.bak` | SQL Server needs write access to the backup directory. Single-table backups also require LocalDB. |
+| MySQL | `.sql` | Local Docker with the `mysql:8.4` image |
+| PostgreSQL | `.dump` | Local Docker with a `postgres` image matching the server’s major version |
 
-## Isolated tests
+## Tests
 
-SQLite and validation tests run by default. Set `WELLDBOPS_TEST_LOCALDB=1` to run against a fresh LocalDB instance. For disposable containers only, set `WDO_TEST_PG` and `WDO_TEST_MYSQL` to connection strings without a database name. These tests create randomly named databases that are discarded with the containers.
+The [test project](../test/WellDBOPS.Tests/) runs SQLite, WPF, and input validation tests by default. Set `WELLDBOPS_TEST_LOCALDB=1` to include LocalDB tests.
+
+Set `WDO_TEST_MYSQL` and `WDO_TEST_PG` to connection strings for disposable test instances. Set `WDO_DISPOSABLE_DELETE_TEST=1` to test backup and deletion on those instances.
