@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WellDBOPS/WellDBOPS.csproj" />
+    <Project Path="src/WellDBOPS.Infrastructure/WellDBOPS.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/WellDBOPS.Tests/WellDBOPS.Tests.csproj" />
+  </Folder>
+</Solution>

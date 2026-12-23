@@ -1,0 +1,178 @@
+Well Attribution License
+Version 1.0 (WAL-1.0) | English text
+SPDX-License-Identifier: LicenseRef-WAL-1.0
+
+Copyright (c) 2026 上海瓦维科技有限公司
+
+IMPORTANT NOTICE: The free license requires attribution under Section 2, including
+for personal and internal use. Waiving or changing attribution requires prior
+written commercial authorization and payment. Please read Sections 5 (termination
+and cure), 6 (warranty disclaimer and limitation of liability) and 7 (governing
+law and jurisdiction) carefully.
+
+"Licensor" means 上海瓦维科技有限公司. "You" means the individual or organization
+exercising rights under this License. "Software" means the software that the
+Licensor releases under this License with a copy of this License, including its
+source code, compiled artifacts and accompanying materials. Section 4 governs
+third-party materials.
+
+By relying on this License to exercise rights that legally require the Licensor's
+permission, you accept this License. If you disagree, do not exercise those rights
+under this License. This License does not restrict acts that applicable law allows
+without permission.
+
+1. Free license with attribution
+
+1.1 Subject to your compliance with this License, the Licensor grants you a
+worldwide, non-exclusive, royalty-free license for the statutory term of the
+relevant rights to use, install, run, copy, modify, adapt, translate, compile,
+integrate and distribute all or part of the Software for any lawful purpose.
+This includes making original and modified versions and derivative works
+available to the public over information networks.
+
+1.2 You may use the Software commercially, develop it further, sell copies,
+distribute it in closed-source form and integrate it into other commercial
+products. You may change its name, icons, interface, functionality and source
+code, subject to Section 2. This License does not require you to publish or
+provide source code, including modified source code.
+
+1.3 There are no restrictions on industry, number of users or deployment scale.
+Commercial use that complies with this License requires no license fee.
+
+1.4 Recipients may obtain the free license to the Software directly from the
+Licensor under these terms. You may set separate terms for portions in which
+you hold rights, but those terms cannot waive obligations under this License
+with respect to the Software.
+
+2. Mandatory attribution
+
+2.1 You must retain the following original copyright notice and the full text
+of this License. Whenever you distribute the Software, a modified version, a
+derivative work or a product incorporating the Software, you must include both
+the notice and the full license text in a form accessible to recipients.
+This also applies to binary-only distributions.
+
+   Copyright (c) 2026 上海瓦维科技有限公司
+
+2.2 The original version, all modified versions, derivative works and products
+incorporating all or part of the Software must prominently display the following
+attribution in full, exactly as written, where users can clearly see it:
+
+   Powered by 上海瓦维科技有限公司
+
+2.3 Software with a graphical interface must display the attribution on the
+main screen, startup screen or another clearly visible fixed location. Programs
+without a graphical interface must display it prominently in command-line help,
+version information or relevant product documentation. Retaining the copyright
+notice or license text alone does not satisfy this display requirement.
+
+2.4 You must not remove, hide, obscure or alter the attribution, reduce it to
+a size that is difficult to read or use any technical means to reduce its
+visibility. Without written commercial authorization and payment under Section 3,
+you must not substitute an abbreviation, translation or other wording for the
+specified attribution or otherwise circumvent the attribution requirements.
+
+2.5 This section applies to personal use, internal use by businesses and other
+organizations, free products and commercial products, whether or not distributed
+externally. You must ensure compliance before use or distribution.
+
+3. Paid commercial license for attribution waivers
+
+3.1 Before removing, replacing, hiding or modifying the specified attribution
+or otherwise waiving or varying attribution requirements, you must enter into
+a separate written commercial license agreement with the Licensor, obtain the
+applicable written authorization and pay the agreed fees.
+
+3.2 Commercial arrangements may include custom branding, OEM, white-label and
+other licensing options. The parties will specify pricing, term, scope of use,
+permitted waivers or changes and other rights and obligations in the agreement.
+
+3.3 The specific terms of that agreement prevail within its effective term and
+scope. Obligations not expressly waived or changed remain in force. Permission
+to remove the displayed attribution alone does not waive the duty to retain the
+copyright notice and full license text. A commercial license transfers no
+copyright or other intellectual property rights.
+
+4. Intellectual property and third-party materials
+
+4.1 上海瓦维科技有限公司 owns the copyright and related intellectual property
+rights in the original Software. Developers retain the rights provided by law
+in code they independently add. No one may misrepresent the authorship or
+ownership of the original Software.
+
+4.2 Except as necessary to fulfill attribution obligations, this License grants
+no right to use trademarks, trade names or brands. You must not state or imply
+that the Licensor approves, warrants or endorses any modified version,
+derivative work or integrated product.
+
+4.3 Third-party dependencies and other third-party materials remain subject to
+their respective licenses. You must comply with those terms separately. This
+License neither changes those terms nor grants rights the Licensor cannot grant.
+
+5. Breach, termination and cure
+
+5.1 The free license under Section 1 terminates automatically when you breach
+any term of this License. You must immediately cease activities relying on that
+grant, stop distributing noncompliant versions and take corrective action.
+Solely to cure the breach, the Licensor permits necessary copying, modification,
+testing and delivery of compliant updates to existing recipients.
+
+5.2 For a first breach, the free license is automatically reinstated upon full
+cure if you complete the cure within 30 calendar days of becoming aware of the
+breach or receiving notice of it from the Licensor, whichever occurs first.
+Cure includes restoring required notices, license text and attribution,
+correcting noncompliant copies under your control and, if you distributed a
+noncompliant version, taking reasonable steps to notify recipients and provide
+them with a compliant version.
+
+5.3 If you fail to cure fully within that period or breach this License again,
+reinstatement requires full cure and written confirmation from the Licensor.
+Termination does not affect recipients who obtained rights directly from the
+Licensor and remain in compliance.
+
+5.4 Cure or reinstatement does not release you from liability for prior breaches
+or infringement. The Licensor reserves the right to seek cessation of
+infringement, damages and other remedies available by law. Neither unauthorized
+removal of attribution nor payment of damages grants a commercial license.
+
+5.5 Provisions of Sections 4 through 7 that by their nature should survive
+termination remain effective. A separate commercial license agreement governs
+termination and remedies under that agreement.
+
+6. Disclaimer of warranties and limitation of liability
+
+6.1 To the fullest extent permitted by law, the Software is provided "as is"
+and "as available". The Licensor disclaims all express and implied warranties,
+including merchantability, fitness for a particular purpose, non-infringement
+and error-free or uninterrupted operation. You should assess suitability and
+take appropriate steps to back up your data.
+
+6.2 To the fullest extent permitted by law, the Licensor is not liable for
+indirect, incidental, special or consequential damages, lost profits, loss of
+data or business interruption arising from use of or inability to use the
+Software, whether in contract, tort or otherwise, even if advised of the
+possibility of such losses.
+
+6.3 These exclusions and limitations do not apply to liability for personal
+injury to the other party, property loss caused to the other party intentionally
+or through gross negligence, or any other liability that cannot lawfully be
+excluded or limited.
+
+7. Governing law, dispute resolution and interpretation
+
+7.1 The laws of the People's Republic of China govern the formation, validity,
+interpretation and performance of this License and the resolution of disputes.
+
+7.2 The parties may negotiate to resolve any dispute arising out of or relating
+to this License. If negotiations fail or either party declines to negotiate,
+either party may bring suit in the people's court with jurisdiction at the
+Licensor's domicile. If the law precludes a choice of court or this choice is
+invalid, jurisdiction is determined by law. Statutory rules on court level,
+exclusive jurisdiction and centralized jurisdiction over intellectual property
+cases prevail.
+
+7.3 If any provision is invalid or unenforceable, the remaining provisions that
+can operate independently remain effective.
+
+7.4 This License is issued in Chinese and English. In the event of ambiguity
+or inconsistency between the two texts, the Chinese text prevails.
