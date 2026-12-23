@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.1" />
+    <PackageVersion Include="Microsoft.SqlServer.SqlManagementObjects" Version="181.48.0" />
     <PackageVersion Include="MySql.Data" Version="26.10.0" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <!-- 固定 SqlClient 的传递依赖，避免引入有安全告警的 9.0.18。 -->

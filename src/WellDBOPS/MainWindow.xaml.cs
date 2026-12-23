@@ -25,9 +25,15 @@ public partial class MainWindow : Window
     private IReadOnlyList<TableIdentifier> tables = [];
     private const string FileFilter = "SQLite 文件|*.db;*.sqlite;*.sqlite3;*.db3|所有文件|*.*";
     private string Endpoint => Engine.SelectedIndex == 0 ? FileName.Text : $"{Host.Text}:{Port.Text}";
+    internal Func<SaveFileDialog, bool> ChooseBackupFile { get; init; }
+    internal Action<string, string> ShowWarning { get; init; }
+    internal Func<string, string, bool> ConfirmDeletion { get; init; }
 
     public MainWindow()
     {
+        ChooseBackupFile = dialog => dialog.ShowDialog(this) == true;
+        ConfirmDeletion = Confirm;
+        ShowWarning = (title, message) => MessageBox.Show(this, message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
         InitializeComponent();
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
@@ -139,13 +145,10 @@ public partial class MainWindow : Window
         ShowEmpty();
     }
 
-    private async Task Work(string label, Func<Task> action)
+    private async Task Work(string label, Func<Task> action, string? failure = null)
     {
         if (busy) return;
-        busy = true;
-        Workspace.IsEnabled = false;
-        Progress.Visibility = Visibility.Visible;
-        Progress.IsIndeterminate = true;
+        SetBusy(true);
         Status.Text = label + "中…";
         try
         {
@@ -154,16 +157,18 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Status.Text = label + "失败";
-            MessageBox.Show(this, ex.Message, Status.Text, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Status.Text = failure ?? label + "失败";
+            ShowWarning(Status.Text, ex.Message);
         }
-        finally
-        {
-            Progress.IsIndeterminate = false;
-            Progress.Visibility = Visibility.Collapsed;
-            Workspace.IsEnabled = true;
-            busy = false;
-        }
+        finally { SetBusy(false); }
+    }
+
+    private void SetBusy(bool value)
+    {
+        busy = value;
+        Workspace.IsEnabled = !value;
+        Progress.IsIndeterminate = value;
+        Progress.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
@@ -291,7 +296,26 @@ public partial class MainWindow : Window
         Fields.Visibility = Indexes.Visibility = CountRows.Visibility =
             table != null ? Visibility.Visible : Visibility.Collapsed;
         Tabs.SelectedItem = table == null ? Overview : Fields;
-        var objectName = table?.TableName ?? database!.Name;
+        DisplayBackupButtons();
+        DisplayRestoreButton(table?.TableName ?? database!.Name);
+    }
+
+    private void DisplayBackupButtons()
+    {
+        var backup = BackupFile.For(provider!);
+        var unavailable = backup.UnavailableReason(database!.Name, table, tables);
+        Backup.IsEnabled = unavailable == null;
+        Backup.Content = table == null ? "备份数据库…" : "备份表…";
+        Backup.ToolTip = unavailable ?? $"保存 {backup.Extension} 文件，保留原对象。\n{backup.Requirements}";
+        var blocked = unavailable ?? backup.DeletionRestriction(database.Name, table);
+        BackupDelete.Content = table == null ? "备份并删除整库…" : "备份并删除表…";
+        BackupDelete.IsEnabled = blocked == null;
+        BackupDelete.ToolTip = blocked ?? $"备份文件保存后自动删除{(table == null ? "整个原数据库" : "原表")}。\n" +
+            $"{backup.Requirements}";
+    }
+
+    private void DisplayRestoreButton(string objectName)
+    {
         var reason = table != null ? null : provider switch
         {
             MySqlDatabaseOperations => "MySQL 不支持整库改名。",
@@ -300,14 +324,9 @@ public partial class MainWindow : Window
             PostgreSqlDatabaseOperations when objectName == "postgres" => "维护库不可改名。",
             _ => null
         };
-        Archive.IsEnabled = reason == null;
-        Archive.Content = table == null ? "归档数据库" : "归档表";
         Restore.Content = table == null ? "恢复库名" : "恢复表名";
         Restore.IsEnabled = reason == null && Original(objectName) != null;
-        Archive.ToolTip = reason ?? "在原名后追加时间戳，不创建副本。";
-        Restore.ToolTip = reason ?? "仅可恢复末尾有 14 位有效时间戳的归档名称。";
-        ToolTipService.SetShowOnDisabled(Archive, true);
-        ToolTipService.SetShowOnDisabled(Restore, true);
+        Restore.ToolTip = reason ?? "仅将带 14 位时间戳的旧归档改回原名，不从备份文件恢复数据。";
     }
 
     private void OpenTable(object sender, MouseButtonEventArgs e)
@@ -369,39 +388,88 @@ public partial class MainWindow : Window
         MessageBox.Show(this, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
             MessageBoxResult.No) == MessageBoxResult.Yes;
 
-    private async void Rename(object sender, RoutedEventArgs e)
+    private async void SaveBackup(object sender, RoutedEventArgs e)
     {
-        if (provider == null || database == null) return;
+        var delete = sender == BackupDelete;
+        if (busy || provider == null || database == null || !(delete ? BackupDelete : Backup).IsEnabled) return;
+        var ops = provider;
         var db = database.Name;
         var target = table;
-        var name = target?.TableName ?? db;
-        var restore = sender == Restore;
-        var original = Original(name);
-        if (restore && original == null) return;
-        var verb = restore ? "恢复原名" : "归档改名";
-        var context = target == null ? $"数据库：{db}" : $"数据库：{db}\n表：{new TableRow(target).Label}";
-        var destination = restore ? original : name + "（追加 14 位时间戳）";
-        if (!Confirm(verb, $"连接：{Endpoint}\n{context}\n新名称：{destination}\n\n仅更改名称，不创建副本，也不会恢复数据内容。依赖旧名称的程序可能受影响。继续吗？")) return;
-
-        await Work(verb, async () =>
+        var dialog = BackupFile.For(ops).CreateDialog(db, target, DateTime.Now, delete);
+        if (!ChooseBackupFile(dialog)) return;
+        var path = dialog.FileName;
+        if (delete && !ConfirmBackupDeletion(db, target, path)) return;
+        await Work(delete ? "备份并删除" : "备份", async () =>
         {
-            var result = await Task.Run(async () =>
-            {
-                if (!restore) return target == null
-                    ? await provider.BackupDatabaseAsync(connection, db)
-                    : await provider.BackupTableAsync(connection, db, name);
-                if (target == null) await provider.RestoreDatabaseNameAsync(connection, name, original!);
-                else await provider.RestoreTableNameAsync(connection, target, original!);
-                return original!;
-            });
-            if (target == null && provider is SqliteDatabaseOperations)
-            {
-                FileName.Text = Path.Combine(Path.GetDirectoryName(FileName.Text)!, result);
-                connection = new SqliteConnectionStringBuilder(connection) { DataSource = FileName.Text }.ConnectionString;
-            }
-            await AfterChange($"{verb}成功  ·  {name} → {result}", target == null ? result : db,
-                target == null ? null : target with { TableName = result });
+            if (delete) await BackupAndDeleteAsync(ops, db, target, path);
+            else await BackupOnlyAsync(ops, db, target, path);
+        }, delete ? "备份失败，未执行删除" : "备份失败");
+    }
+
+    private bool ConfirmBackupDeletion(string databaseName, TableIdentifier? target, string path)
+    {
+        var subject = target == null ? "整个原数据库及其中的全部对象和数据" : "原表及其全部数据";
+        var relation = target == null ? "" :
+            (target.SchemaName == null ? "" : $"架构：{target.SchemaName}\n") + $"表：{target.TableName}\n";
+        return ConfirmDeletion(target == null ? "确认备份并删除整库" : "确认备份并删除表",
+            $"连接：{Engine.Text} · {Endpoint}\n数据库：{databaseName}\n{relation}备份文件：{path}\n\n" +
+            $"文件保存后将自动删除{subject}。此操作不可撤销，不会自动重建。\n\n确定继续吗？");
+    }
+
+    private async Task BackupOnlyAsync(IDatabaseOperations ops, string db, TableIdentifier? target, string path)
+    {
+        var saved = await Task.Run(() => target == null
+            ? ops.BackupDatabaseAsync(connection, db, path)
+            : ops.BackupTableAsync(connection, db, target.TableName, path));
+        Status.Text = $"备份已保存  ·  {saved}";
+    }
+
+    private async Task BackupAndDeleteAsync(IDatabaseOperations ops, string db, TableIdentifier? target, string path)
+    {
+        var result = await Task.Run(() => target == null
+            ? ops.BackupAndDeleteDatabaseAsync(connection, db, path)
+            : ops.BackupAndDeleteTableAsync(connection, target, path));
+        if (result.Status != DeletionStatus.Deleted)
+        {
+            Status.Text = $"备份已保存，删除失败  ·  {result.BackupFilePath}";
+            ShowWarning("删除失败", Status.Text + "\n" + result.Detail);
+            return;
+        }
+        var message = $"备份已保存，已删除{(target == null ? "原数据库" : "原表")}  ·  {result.BackupFilePath}";
+        if (target == null && ops is SqliteDatabaseOperations)
+        {
+            Disconnect();
+            FileName.Clear();
+            Status.Text = message;
+        }
+        else await AfterChange(message, target == null ? null : db, null);
+    }
+
+    private async void RestoreName(object sender, RoutedEventArgs e)
+    {
+        if (provider == null || database == null) return;
+        var target = table;
+        var db = database.Name;
+        var name = target?.TableName ?? db;
+        if (Original(name) is not { } original || !Restore.IsEnabled) return;
+        var context = target == null ? $"数据库：{db}" : $"数据库：{db}\n表：{new TableRow(target).Label}";
+        if (!Confirm("恢复旧归档名称", $"连接：{Endpoint}\n{context}\n原名：{original}\n\n仅更改名称，不从备份文件恢复数据。依赖当前名称的程序可能受影响。继续吗？")) return;
+
+        await Work("恢复原名", async () =>
+        {
+            await Task.Run(() => target == null
+                ? provider.RestoreDatabaseNameAsync(connection, name, original)
+                : provider.RestoreTableNameAsync(connection, target, original));
+            if (target == null && provider is SqliteDatabaseOperations) UseRestoredFile(original);
+            await AfterChange($"恢复原名成功  ·  {name} → {original}", target == null ? original : db,
+                target == null ? null : target with { TableName = original });
         });
+    }
+
+    private void UseRestoredFile(string original)
+    {
+        FileName.Text = Path.Combine(Path.GetDirectoryName(FileName.Text)!, original);
+        connection = new SqliteConnectionStringBuilder(connection) { DataSource = FileName.Text }.ConnectionString;
     }
 
     private async Task AfterChange(string message, string? db, TableIdentifier? selected)
@@ -415,7 +483,7 @@ public partial class MainWindow : Window
         {
             Disconnect();
             Status.Text = message + "。刷新失败，请重新连接。";
-            MessageBox.Show(this, Status.Text + "\n" + ex.Message, "操作已完成");
+            ShowWarning("操作已完成", Status.Text + "\n" + ex.Message);
         }
     }
 

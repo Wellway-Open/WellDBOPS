@@ -43,23 +43,90 @@ public abstract class DatabaseOperations : IDatabaseOperations
         return definition with { RowCount = Convert.ToInt64(count), IsRowCountExact = true };
     }
 
-    public async Task<string> BackupDatabaseAsync(string connectionString, string databaseName)
+    public Task<string> BackupDatabaseAsync(string connectionString, string databaseName, string backupFilePath) =>
+        SaveAsync(connectionString, databaseName, null, backupFilePath);
+
+    public async Task<string> BackupTableAsync(
+        string connectionString, string databaseName, string tableName, string backupFilePath)
     {
-        var target = ArchiveName(databaseName);
-        await RenameDatabaseAsync(connectionString, databaseName, target);
-        return target;
+        var table = await FindTableAsync(connectionString, databaseName, tableName);
+        return await SaveAsync(connectionString, databaseName, table, backupFilePath);
+    }
+
+    private async Task<TableIdentifier> FindTableAsync(string connection, string database, string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        var tables = await GetTablesAsync(connection, database);
+        var matches = tables.Where(t => t.TableName == name).ToArray();
+        return matches.Length == 1 ? matches[0] : throw new InvalidOperationException("表不存在或跨架构同名。");
+    }
+
+    private async Task<string> SaveAsync(string connection, string database, TableIdentifier? table, string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(database);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var target = BackupTarget(connection, path);
+        var staging = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(target)!, $".wdo-{Guid.NewGuid():N}"));
+        var stage = Path.Combine(staging.FullName, "backup");
+        try
+        {
+            await WriteBackupAsync(connection, database, table, stage);
+            File.Move(stage, target, overwrite: false);
+            return target;
+        }
+        finally
+        {
+            staging.Delete(recursive: true);
+        }
+    }
+
+    protected virtual string BackupTarget(string connection, string path) => Path.GetFullPath(path);
+
+    protected abstract Task WriteBackupAsync(
+        string connection, string database, TableIdentifier? table, string file);
+
+    public Task<BackupDeletionResult> BackupAndDeleteDatabaseAsync(
+        string connectionString, string databaseName, string backupFilePath) =>
+        BackupAndDeleteAsync(connectionString, databaseName, null, backupFilePath);
+
+    public async Task<BackupDeletionResult> BackupAndDeleteTableAsync(
+        string connectionString, TableIdentifier table, string backupFilePath)
+    {
+        if (await FindTableAsync(connectionString, table.DatabaseName, table.TableName) != table)
+            throw new InvalidOperationException("所选表的架构不匹配。");
+        return await BackupAndDeleteAsync(connectionString, table.DatabaseName, table, backupFilePath);
+    }
+
+    private async Task<BackupDeletionResult> BackupAndDeleteAsync(
+        string connection, string database, TableIdentifier? table, string path)
+    {
+        if (IsSystemDatabase(database)) throw new InvalidOperationException("不能删除系统数据库或系统表。");
+        var saved = await SaveAsync(connection, database, table, path);
+        try
+        {
+            await DeleteAsync(connection, database, table);
+            return new(saved, DeletionStatus.Deleted);
+        }
+        catch (Exception ex)
+        {
+            return new(saved, DeletionStatus.NotDeleted, ex.Message);
+        }
+    }
+
+    protected virtual bool IsSystemDatabase(string name) => false;
+    protected virtual string? MaintenanceDatabase => null;
+
+    protected virtual async Task DeleteAsync(string connection, string database, TableIdentifier? table)
+    {
+        await using var db = Connect(connection, table == null ? MaintenanceDatabase : database);
+        await db.OpenAsync();
+        await ExecuteAsync(db, table == null ? $"DROP DATABASE {Quote(database)}" : $"DROP TABLE {Qualified(table)}");
     }
 
     public Task RestoreDatabaseNameAsync(string connectionString, string archivedDatabaseName, string originalDatabaseName)
     {
         ValidateArchive(archivedDatabaseName, originalDatabaseName);
         return RenameDatabaseAsync(connectionString, archivedDatabaseName, originalDatabaseName);
-    }
-
-    private static string ArchiveName(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return name + DateTime.Now.ToString(Timestamp, CultureInfo.InvariantCulture);
     }
 
     private static void ValidateArchive(string archived, string original)
@@ -70,19 +137,6 @@ public abstract class DatabaseOperations : IDatabaseOperations
             !DateTime.TryParseExact(archived[original.Length..], Timestamp, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _))
             throw new ArgumentException("归档名称与原名或时间戳不匹配。", nameof(archived));
-    }
-
-    public async Task<string> BackupTableAsync(string connectionString, string databaseName, string tableName)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
-        var name = ArchiveName(tableName);
-        await using var db = Connect(connectionString, databaseName);
-        await db.OpenAsync();
-        var matches = (await ListTablesAsync(db, databaseName)).Where(t => t.TableName == tableName).ToArray();
-        if (matches.Length != 1)
-            throw new InvalidOperationException("表不存在或多个架构中有同名表，无法唯一定位。");
-        await RenameTableAsync(db, matches[0], name);
-        return name;
     }
 
     public async Task RestoreTableNameAsync(string connectionString, TableIdentifier archivedTable, string originalTableName)

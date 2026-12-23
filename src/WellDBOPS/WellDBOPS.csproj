@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="WellDBOPS.Tests" />
     <Resource Include="Assets/WellDBOPS.ico" />
     <Resource Include="Assets/WellDBOPS-white.png" />
     <ProjectReference Include="../WellDBOPS.Infrastructure/WellDBOPS.Infrastructure.csproj" />

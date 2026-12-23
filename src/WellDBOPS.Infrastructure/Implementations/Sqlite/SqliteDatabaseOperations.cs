@@ -8,6 +8,74 @@ public sealed class SqliteDatabaseOperations : DatabaseOperations
 {
     protected override string Quote(string name) => "\"" + name.Replace("\"", "\"\"") + "\"";
 
+    protected override string BackupTarget(string connection, string path)
+    {
+        var target = Path.GetFullPath(path);
+        var source = FilePath(new SqliteConnectionStringBuilder(connection));
+        if (new[] { "", "-wal", "-shm", "-journal" }.Any(s =>
+            target.Equals(source + s, StringComparison.OrdinalIgnoreCase)))
+            throw new IOException("不能覆盖 SQLite 源文件或日志文件。");
+        return target;
+    }
+
+    protected override async Task WriteBackupAsync(
+        string connection, string database, TableIdentifier? table, string file)
+    {
+        var options = new SqliteConnectionStringBuilder(connection) { Mode = SqliteOpenMode.ReadOnly };
+        await using var source = (SqliteConnection)Connect(options.ConnectionString, database);
+        await source.OpenAsync();
+        var destination = new SqliteConnectionStringBuilder
+        {
+            DataSource = new Uri(file).AbsoluteUri, Pooling = false
+        };
+        await using var output = new SqliteConnection(destination.ConnectionString);
+        await output.OpenAsync();
+        if (table == null) source.BackupDatabase(output);
+        else await CopyTableAsync(output, source.DataSource, table.TableName);
+        await ExecuteAsync(output, "PRAGMA main.journal_mode=DELETE");
+    }
+
+    private async Task CopyTableAsync(SqliteConnection db, string path, string name)
+    {
+        await ExecuteAsync(db, "ATTACH DATABASE @p0 AS src", new Uri(path).AbsoluteUri + "?mode=ro");
+        var ddl = await QueryAsync(db, """
+            SELECT sql FROM src.sqlite_schema WHERE tbl_name=@p0 AND sql IS NOT NULL
+            AND type IN ('table','index','trigger') ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 ELSE 2 END
+            """, r => r.GetString(0), name);
+        await ExecuteAsync(db, ddl.First());
+        var columns = await WritableColumnsAsync(db, name);
+        var table = Quote(name);
+        await ExecuteAsync(db, $"INSERT INTO main.{table} ({columns}) SELECT {columns} FROM src.{table}");
+        if (await ScalarAsync(db, "SELECT 1 FROM main.sqlite_schema WHERE name='sqlite_sequence'") != null)
+            await ExecuteAsync(db, """
+                DELETE FROM main.sqlite_sequence WHERE name=@p0;
+                INSERT INTO main.sqlite_sequence SELECT name,seq FROM src.sqlite_sequence WHERE name=@p0;
+                """, name);
+        foreach (var definition in ddl.Skip(1)) await ExecuteAsync(db, definition);
+        await ExecuteAsync(db, "DETACH DATABASE src");
+    }
+
+    private async Task<string> WritableColumnsAsync(SqliteConnection db, string name)
+    {
+        var columns = await QueryAsync(db, "SELECT name, hidden FROM pragma_table_xinfo(@p0,'src') ORDER BY cid",
+            r => (Name: r.GetString(0), Hidden: r.GetInt32(1)), name);
+        var writable = columns.Where(c => c.Hidden == 0).Select(c => c.Name).ToList();
+        if (await ScalarAsync(db, "SELECT wr FROM pragma_table_list WHERE schema='src' AND name=@p0", name) is 0L)
+        {
+            var rowId = new[] { "rowid", "_rowid_", "oid" }.FirstOrDefault(alias =>
+                !columns.Any(c => c.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)));
+            if (rowId != null) writable.Insert(0, rowId);
+        }
+        return string.Join(",", writable.Select(Quote));
+    }
+
+    protected override Task DeleteAsync(string connection, string database, TableIdentifier? table)
+    {
+        if (table != null) return base.DeleteAsync(connection, database, table);
+        File.Delete(FilePath(new SqliteConnectionStringBuilder(connection)));
+        return Task.CompletedTask;
+    }
+
     private static string FilePath(SqliteConnectionStringBuilder options)
     {
         var source = options.DataSource;

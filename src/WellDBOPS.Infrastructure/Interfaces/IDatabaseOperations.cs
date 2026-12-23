@@ -5,24 +5,28 @@ namespace WellDBOPS.Infrastructure.Interfaces;
 /// <summary>数据库运维操作。</summary>
 public interface IDatabaseOperations
 {
-    /// <summary>
-    /// 将现有数据库重命名为原库名加本地时间戳（yyyyMMddHHmmss），保留数据并腾出原库名。
-    /// 此操作不创建独立副本。若目标库名已存在，操作应失败，不覆盖已有数据库。
-    /// </summary>
+    /// <summary>将数据库备份到独立文件，保留原库及其名称。</summary>
     /// <param name="connectionString">数据库连接字符串。</param>
-    /// <param name="databaseName">要归档的数据库原名。</param>
-    /// <returns>重命名后的完整数据库名，例如 Business20261223211816。</returns>
-    Task<string> BackupDatabaseAsync(string connectionString, string databaseName);
+    /// <param name="databaseName">要备份的数据库名。</param>
+    /// <param name="backupFilePath">备份文件的保存路径，必须包含文件名。</param>
+    /// <returns>保存成功后返回备份文件的完整路径。</returns>
+    Task<string> BackupDatabaseAsync(string connectionString, string databaseName, string backupFilePath);
 
-    /// <summary>
-    /// 将指定数据库中的表重命名为原表名加本地时间戳（yyyyMMddHHmmss），保留数据并腾出原表名。
-    /// 此操作不创建独立副本。若目标表名已存在，操作应失败，不覆盖已有表。
-    /// </summary>
+    /// <summary>将表结构和数据备份到独立文件，保留原表及其名称。跨架构同名时须拒绝备份。</summary>
     /// <param name="connectionString">数据库连接字符串。</param>
     /// <param name="databaseName">表所在的数据库名。</param>
-    /// <param name="tableName">要归档的表原名。</param>
-    /// <returns>重命名后的完整表名，例如 Orders20261223211816。</returns>
-    Task<string> BackupTableAsync(string connectionString, string databaseName, string tableName);
+    /// <param name="tableName">要备份的表名。</param>
+    /// <param name="backupFilePath">备份文件的保存路径，必须包含文件名。</param>
+    /// <returns>保存成功后返回备份文件的完整路径。</returns>
+    Task<string> BackupTableAsync(string connectionString, string databaseName, string tableName, string backupFilePath);
+
+    /// <summary>保存备份文件后删除原数据库。删除失败时保留文件并返回错误。</summary>
+    Task<BackupDeletionResult> BackupAndDeleteDatabaseAsync(
+        string connectionString, string databaseName, string backupFilePath);
+
+    /// <summary>保存备份文件后删除指定原表。删除失败时保留文件并返回错误。</summary>
+    Task<BackupDeletionResult> BackupAndDeleteTableAsync(
+        string connectionString, TableIdentifier table, string backupFilePath);
 
     /// <summary>将归档数据库改回原名，仅更改名称。</summary>
     /// <remarks>

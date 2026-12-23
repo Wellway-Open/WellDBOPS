@@ -5,7 +5,7 @@ using WellDBOPS.Infrastructure.ValueObjects;
 
 namespace WellDBOPS.Infrastructure.Implementations;
 
-public sealed class PostgreSqlDatabaseOperations : DatabaseOperations
+public sealed partial class PostgreSqlDatabaseOperations : DatabaseOperations
 {
     protected override DbConnection Connect(string connectionString, string? database = null)
     {

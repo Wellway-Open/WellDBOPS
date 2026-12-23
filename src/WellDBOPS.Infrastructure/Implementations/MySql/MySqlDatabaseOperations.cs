@@ -4,7 +4,7 @@ using WellDBOPS.Infrastructure.ValueObjects;
 
 namespace WellDBOPS.Infrastructure.Implementations;
 
-public sealed class MySqlDatabaseOperations : DatabaseOperations
+public sealed partial class MySqlDatabaseOperations : DatabaseOperations
 {
     protected override DbConnection Connect(string connectionString, string? database = null)
     {

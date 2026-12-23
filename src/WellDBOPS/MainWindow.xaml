@@ -224,8 +224,12 @@
                     </StackPanel>
                     <DockPanel x:Name="Details" Visibility="Collapsed">
                         <DockPanel DockPanel.Dock="Top">
-                            <Button x:Name="Restore" DockPanel.Dock="Right" Content="恢复原名" Margin="8,0,0,0" Click="Rename"/>
-                            <Button x:Name="Archive" DockPanel.Dock="Right" Content="归档改名" Click="Rename"/>
+                            <Button x:Name="Restore" DockPanel.Dock="Right" Content="恢复原名" Margin="8,0,0,0"
+                                    Click="RestoreName" ToolTipService.ShowOnDisabled="True"/>
+                            <Button x:Name="BackupDelete" DockPanel.Dock="Right" Content="备份并删除整库…" Margin="8,0,0,0"
+                                    Foreground="#A42424" Click="SaveBackup" ToolTipService.ShowOnDisabled="True"/>
+                            <Button x:Name="Backup" DockPanel.Dock="Right" Content="备份数据库…"
+                                    Click="SaveBackup" ToolTipService.ShowOnDisabled="True"/>
                             <TextBlock x:Name="Heading" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                         </DockPanel>
