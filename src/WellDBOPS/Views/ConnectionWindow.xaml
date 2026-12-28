@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="连接数据库" Icon="{StaticResource AppLogo}" FontSize="14"
         FontFamily="Segoe UI, Microsoft YaHei UI" Foreground="#16313B"
-        Width="510" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        Width="576" SizeToContent="Height" WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize" ShowInTaskbar="False" Background="White">
     <Window.Resources>
         <Style x:Key="WhenIdle" TargetType="FrameworkElement">
@@ -13,64 +13,22 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <BooleanToVisibilityConverter x:Key="Visible" />
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Height" Value="36" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
     </Window.Resources>
-    <StackPanel>
-        <StackPanel Margin="26,24,26,0" Style="{StaticResource WhenIdle}">
-            <TextBlock Text="数据库类型" FontWeight="SemiBold" />
-            <ComboBox x:Name="DatabaseType" Margin="0,8,0,18" Height="38"
-                      AutomationProperties.Name="数据库类型" ItemsSource="{Binding Providers}"
-                      SelectedItem="{Binding SelectedProvider, Mode=TwoWay}" DisplayMemberPath="DisplayName"
-                      SelectionChanged="InputChanged" VerticalContentAlignment="Center" />
-            <Grid>
-                <TextBlock Text="连接字符串" VerticalAlignment="Center" FontWeight="SemiBold" />
-                <CheckBox x:Name="ShowText" Content="显示明文" HorizontalAlignment="Right"
-                          Foreground="#536774" FontSize="13" Click="ShowText_Click" />
-            </Grid>
-            <Grid Margin="0,6,0,8" Height="40">
-                <PasswordBox x:Name="SecretText" PasswordChanged="InputChanged" AutomationProperties.Name="连接字符串"
-                             VerticalContentAlignment="Center">
-                    <PasswordBox.Style>
-                        <Style TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsChecked, ElementName=ShowText}" Value="True">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </PasswordBox.Style>
-                </PasswordBox>
-                <TextBox x:Name="PlainText" TextChanged="InputChanged" AutomationProperties.Name="明文连接字符串"
-                         VerticalContentAlignment="Center" FontFamily="Consolas">
-                    <TextBox.Style>
-                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsChecked, ElementName=ShowText}" Value="False">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBox.Style>
-                </TextBox>
-            </Grid>
-            <TextBlock TextWrapping="Wrap" Foreground="#617581" FontSize="13" MinHeight="40">
-                <Run Text="示例  " /><Run Text="{Binding SelectedItem.ConnectionStringExample, ElementName=DatabaseType, Mode=OneWay}"
-                                       FontFamily="Consolas" />
-            </TextBlock>
-        </StackPanel>
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="26,8,26,14" MinHeight="24"
-                   AutomationProperties.LiveSetting="Polite">
-            <TextBlock.Style>
-                <Style TargetType="TextBlock">
-                    <Setter Property="Foreground" Value="#087A70" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding HasError}" Value="True">
-                            <Setter Property="Foreground" Value="#BA3535" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </TextBlock.Style>
-        </TextBlock>
-        <Border Background="#F7F9FB" BorderBrush="#E2E9ED" BorderThickness="0,1,0,0" Padding="26,18">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="#F7F9FB" BorderBrush="#E2E9ED" BorderThickness="0,1,0,0" Padding="26,18">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -88,5 +46,177 @@
                 </Grid>
             </Grid>
         </Border>
-    </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" TextWrapping="Wrap" Margin="26,8,26,14" MinHeight="24"
+                   AutomationProperties.LiveSetting="Polite">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="#087A70" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasError}" Value="True">
+                            <Setter Property="Foreground" Value="#BA3535" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="26,20,26,0" Style="{StaticResource WhenIdle}">
+                <TextBlock Text="数据库类型" Style="{StaticResource Label}" />
+                <ComboBox x:Name="DatabaseType" AutomationProperties.Name="数据库类型" ItemsSource="{Binding Providers}"
+                          DisplayMemberPath="DisplayName" SelectionChanged="ProviderChanged" />
+                <Border Background="#E2E9ED" Height="1" Margin="0,18,0,16" />
+                <StackPanel x:Name="Fields">
+                    <StackPanel Visibility="{Binding IsSqlite, Converter={StaticResource Visible}}">
+                        <TextBlock Text="打开模式" Style="{StaticResource Label}" />
+                        <ComboBox x:Name="OpenMode" SelectedValuePath="Tag" SelectedValue="{Binding Mode, Mode=TwoWay}"
+                                  AutomationProperties.Name="打开模式">
+                            <ComboBoxItem Content="读写" Tag="ReadWrite" />
+                            <ComboBoxItem Content="只读" Tag="ReadOnly" />
+                            <ComboBoxItem Content="读写并创建" Tag="ReadWriteCreate" />
+                            <ComboBoxItem Content="内存数据库" Tag="Memory" />
+                        </ComboBox>
+                        <StackPanel Margin="0,14,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedValue, ElementName=OpenMode}" Value="Memory">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock Text="数据库文件" Style="{StaticResource Label}" />
+                            <DockPanel>
+                                <Button Content="浏览…" Click="Browse_Click" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                        Style="{StaticResource ActionButton}" Height="36" />
+                                <TextBox x:Name="FilePath" Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="数据库文件" />
+                            </DockPanel>
+                        </StackPanel>
+                        <TextBlock Foreground="#59707C" FontSize="13" Margin="0,8,0,0" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="选择已有的 SQLite 文件。" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedValue, ElementName=OpenMode}" Value="Memory">
+                                            <Setter Property="Text" Value="断开连接后，内存数据库中的数据将被清除。" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding SelectedValue, ElementName=OpenMode}" Value="ReadWriteCreate">
+                                            <Setter Property="Text" Value="文件不存在时，测试连接或连接都会创建新文件。" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <StackPanel Visibility="{Binding IsServer, Converter={StaticResource Visible}}">
+                        <DockPanel>
+                            <StackPanel Width="120" DockPanel.Dock="Right" Margin="14,0,0,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=Instance}" Value="">
+                                                <Setter Property="IsEnabled" Value="True" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="端口" Style="{StaticResource Label}" />
+                                <TextBox x:Name="Port" Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="端口" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="服务器地址" Style="{StaticResource Label}" />
+                                <TextBox x:Name="Host" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="服务器地址" />
+                            </StackPanel>
+                        </DockPanel>
+                        <UniformGrid Columns="2" Margin="0,14,0,0" Visibility="{Binding IsSqlServer, Converter={StaticResource Visible}}">
+                            <StackPanel Margin="0,0,7,0">
+                                <TextBlock Text="实例名称（可选）" Style="{StaticResource Label}" />
+                                <TextBox x:Name="Instance" Text="{Binding Instance, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="使用命名实例时忽略端口。" AutomationProperties.Name="实例名称" />
+                            </StackPanel>
+                            <CheckBox x:Name="WindowsLogin" Content="Windows 身份验证" Margin="7,24,0,0"
+                                      IsChecked="{Binding WindowsAuthentication}" VerticalAlignment="Center" />
+                        </UniformGrid>
+                        <UniformGrid Columns="2" Margin="0,14,0,0">
+                            <UniformGrid.Style>
+                                <Style TargetType="UniformGrid">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsChecked, ElementName=WindowsLogin}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </UniformGrid.Style>
+                            <StackPanel Margin="0,0,7,0">
+                                <TextBlock Text="用户名" Style="{StaticResource Label}" />
+                                <TextBox x:Name="UserName" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="用户名" />
+                            </StackPanel>
+                            <StackPanel Margin="7,0,0,0">
+                                <Grid>
+                                    <TextBlock Text="密码" Style="{StaticResource Label}" />
+                                    <CheckBox x:Name="ShowText" Content="显示密码" Click="ShowText_Click"
+                                              HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="12"
+                                              Height="22" MinHeight="0" Foreground="#536774" />
+                                </Grid>
+                                <Grid>
+                                    <PasswordBox x:Name="SecretText" Height="36" VerticalContentAlignment="Center"
+                                                 AutomationProperties.Name="密码" PasswordChanged="InputChanged">
+                                        <PasswordBox.Style>
+                                            <Style TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsChecked, ElementName=ShowText}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </PasswordBox.Style>
+                                    </PasswordBox>
+                                    <TextBox x:Name="PlainText" IsUndoEnabled="False" AutomationProperties.Name="明文密码"
+                                             Visibility="{Binding IsChecked, ElementName=ShowText, Converter={StaticResource Visible}}" />
+                                </Grid>
+                            </StackPanel>
+                        </UniformGrid>
+                        <TextBlock Text="数据库（可选）" Style="{StaticResource Label}" Margin="0,14,0,6" />
+                        <TextBox x:Name="Database" Text="{Binding Database, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="数据库" />
+                    </StackPanel>
+                    <Expander x:Name="Advanced" Header="高级设置" Margin="0,16,0,0" HorizontalContentAlignment="Stretch">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,7,0">
+                                    <TextBlock Text="超时（秒）" Style="{StaticResource Label}" />
+                                    <TextBox x:Name="TimeoutInput" Text="{Binding Timeout, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="超时" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="7,0,0,0" Visibility="{Binding IsSqlite, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="缓存模式" Style="{StaticResource Label}" />
+                                    <ComboBox x:Name="Cache" SelectedValuePath="Tag" SelectedValue="{Binding Cache, Mode=TwoWay}" AutomationProperties.Name="缓存模式">
+                                        <ComboBoxItem Content="默认" Tag="Default" />
+                                        <ComboBoxItem Content="私有" Tag="Private" />
+                                        <ComboBoxItem Content="共享" Tag="Shared" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="7,0,0,0" Visibility="{Binding HasSslMode, Converter={StaticResource Visible}}">
+                                    <TextBlock Text="SSL 模式" Style="{StaticResource Label}" />
+                                    <ComboBox x:Name="SslMode" ItemsSource="{Binding SslModes}" SelectedItem="{Binding SslMode, Mode=TwoWay}" AutomationProperties.Name="SSL 模式" />
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding IsPostgres, Converter={StaticResource Visible}}">
+                                <TextBlock Text="默认 Schema" Style="{StaticResource Label}" />
+                                <TextBox x:Name="Schema" Text="{Binding Schema, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="默认 Schema" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding IsSqlServer, Converter={StaticResource Visible}}">
+                                <CheckBox Content="加密连接" IsChecked="{Binding Encrypt}" Margin="0,0,20,0" />
+                                <CheckBox Content="信任服务器证书" IsChecked="{Binding TrustServerCertificate}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

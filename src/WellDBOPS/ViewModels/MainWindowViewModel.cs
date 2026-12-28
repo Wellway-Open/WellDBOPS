@@ -14,7 +14,7 @@ public sealed class MainWindowViewModel(IConnectionService service) : INotifyPro
     public string Heading => IsConnected ? $"{service.CurrentProvider?.DisplayName} 已连接" : "连接到数据库";
     public string Description => IsConnected
         ? "当前会话已建立。切换数据库前，请先断开连接。"
-        : "选择数据库类型并输入连接字符串，开始新的会话。";
+        : "选择本地数据库文件，或填写服务器和登录信息。";
 
     public ConnectionViewModel CreateConnectionViewModel() => new(service);
 

@@ -20,6 +20,8 @@ public sealed class ConnectionViewModel(IConnectionService service) : INotifyPro
             SetMessage("");
     }
 
+    internal void ShowError(string message) => SetMessage(message, true);
+
     public async Task<bool> OpenAsync(string connectionString, bool testOnly, CancellationToken token)
     {
         if (IsBusy)
@@ -27,7 +29,7 @@ public sealed class ConnectionViewModel(IConnectionService service) : INotifyPro
 
         if (string.IsNullOrWhiteSpace(connectionString))
         {
-            SetMessage("请输入连接字符串。", true);
+            SetMessage("请填写连接信息。", true);
             return false;
         }
 
@@ -60,7 +62,7 @@ public sealed class ConnectionViewModel(IConnectionService service) : INotifyPro
             // 驱动的异常文本可能含有凭据或连接字符串。
             SetMessage(error switch
             {
-                ArgumentException or FormatException or KeyNotFoundException => "连接字符串格式有误，请检查参数名称和值。",
+                ArgumentException or FormatException or KeyNotFoundException => "请检查连接参数的格式。",
                 TimeoutException => "连接超时，请检查服务器地址和网络。",
                 DbException => "连接失败，请检查数据库地址、文件路径和访问权限。",
                 _ => "无法建立连接，请检查数据库类型和连接参数。"
