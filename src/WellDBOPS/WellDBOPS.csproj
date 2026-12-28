@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets/WellDBOPS.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets/WellDBOPS.png" />
+    <ProjectReference Include="../WellDBOPS.Core/WellDBOPS.Core.csproj" />
+    <ProjectReference Include="../Providers/WellDBOPS.Providers.Sqlite/WellDBOPS.Providers.Sqlite.csproj" />
+    <ProjectReference Include="../Providers/WellDBOPS.Providers.SqlServer/WellDBOPS.Providers.SqlServer.csproj" />
+    <ProjectReference Include="../Providers/WellDBOPS.Providers.MySql/WellDBOPS.Providers.MySql.csproj" />
+    <ProjectReference Include="../Providers/WellDBOPS.Providers.PostgreSql/WellDBOPS.Providers.PostgreSql.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WellDBOPS/WellDBOPS.csproj" />
+    <Project Path="src/WellDBOPS.Core/WellDBOPS.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Providers/">
+    <Project Path="src/Providers/WellDBOPS.Providers.Sqlite/WellDBOPS.Providers.Sqlite.csproj" />
+    <Project Path="src/Providers/WellDBOPS.Providers.SqlServer/WellDBOPS.Providers.SqlServer.csproj" />
+    <Project Path="src/Providers/WellDBOPS.Providers.MySql/WellDBOPS.Providers.MySql.csproj" />
+    <Project Path="src/Providers/WellDBOPS.Providers.PostgreSql/WellDBOPS.Providers.PostgreSql.csproj" />
+  </Folder>
+  <Folder Name="/test/" />
+</Solution>
