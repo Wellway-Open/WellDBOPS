@@ -7,5 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../WellDBOPS.Core/WellDBOPS.Core.csproj" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+    <!-- SqlClient 8.0.0 默认引入受 GHSA-jhxf-6qff-p2jg 影响的 10.0.15。 -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 </Project>

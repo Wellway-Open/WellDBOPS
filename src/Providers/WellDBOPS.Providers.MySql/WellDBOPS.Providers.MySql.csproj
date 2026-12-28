@@ -7,5 +7,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../WellDBOPS.Core/WellDBOPS.Core.csproj" />
+    <PackageReference Include="MySqlConnector" Version="3.1.0" />
   </ItemGroup>
 </Project>
